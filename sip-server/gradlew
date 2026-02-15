@@ -1,0 +1,15 @@
+#!/bin/sh
+# Run Gradle. If you have Gradle installed: ./gradlew tasks
+# First-time: generate the full wrapper with: gradle wrapper
+set -e
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR"
+if [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+  exec java ${GRADLE_OPTS:--Dfile.encoding=UTF-8} -jar gradle/wrapper/gradle-wrapper.jar "$@"
+fi
+if command -v gradle >/dev/null 2>&1; then
+  exec gradle "$@"
+fi
+echo "Gradle wrapper JAR not found. Run: gradle wrapper" 1>&2
+echo "Or install Gradle (https://gradle.org) and run: gradle $*" 1>&2
+exit 1

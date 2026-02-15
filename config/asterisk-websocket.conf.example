@@ -1,0 +1,74 @@
+; Minimal Asterisk config for SIP over WebSocket (browser) + normal SIP (Java server).
+; Copy to your Asterisk config dir and adapt. Requires res_http_websocket, res_pjsip, res_pjsip_transport_websocket.
+
+; ---------- HTTP server (for WebSocket upgrade) ----------
+; http.conf
+[general]
+enabled=yes
+tlsenable=yes
+tlsbindaddr=0.0.0.0:8089
+tlscertfile=/path/to/cert.pem
+tlscertkey=/path/to/key.pem
+; For dev you can use a non-TLS port (ws://) - see Asterisk docs for ws vs wss.
+
+; ---------- PJSIP transport: WebSocket (for browser) ----------
+; pjsip.conf or in a file included by pjsip.conf
+[transport-wss]
+type=transport
+protocol=wss
+bind=0.0.0.0:8089
+
+; ---------- PJSIP transport: UDP (for Java server / traditional SIP) ----------
+[transport-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0:5060
+
+; ---------- Endpoint: browser client (uses WebSocket) ----------
+; Extension 1001 = browser client
+[1001]
+type=endpoint
+context=default
+disallow=all
+allow=ulaw,alaw
+auth=1001-auth
+aors=1001
+webrtc=yes
+
+[1001-auth]
+type=auth
+auth_type=userpass
+username=1001
+password=secret
+
+[1001]
+type=aor
+max_contacts=5
+
+; ---------- Endpoint: Java server (uses UDP) ----------
+; Extension "server" = Java PJSUA2 server
+[server]
+type=endpoint
+context=default
+disallow=all
+allow=ulaw,alaw
+auth=server-auth
+aors=server
+
+[server-auth]
+type=auth
+auth_type=userpass
+username=server
+password=secret
+
+[server]
+type=aor
+max_contacts=1
+
+; (Asterisk uses section name as id; endpoint and aor can share name "server".)
+
+; ---------- Dialplan (optional) ----------
+; extensions.conf
+; [default]
+; exten => _1XXX,1,Dial(PJSIP/${EXTEN})
+; exten => server,1,Dial(PJSIP/server)
